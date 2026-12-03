@@ -1,6 +1,7 @@
 using Unity.Mathematics;
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.UIElements;
 
 public class rotating_circles : MonoBehaviour
 {
@@ -22,10 +23,30 @@ public class rotating_circles : MonoBehaviour
     private float offset_angle;
     private float current_time; //keep the same time over a loop to prevent mild increases interfering with angular displacement
     private List<(GameObject, int, int)> yellow_circles; //prefab objects of yellow circles
+
+    private bool isPaused;
+    public HidingManager hidingManager;
+    private float init_time = 0;
     //<Game Object, Layer Number, In Layer Number>
     public void freeze() //called by unity event
     {
         should_freeze = true;
+    } //`freeze` freezes forever while pause is controlled by player
+    public void pause()
+    {
+        isPaused = true;
+        //hide all yellow circles
+        foreach ((GameObject current_circle, int i, int j) in yellow_circles)
+        {
+            current_circle.GetComponent<SpriteRenderer>().color = new Color(0.0f, 0.0f, 0.0f, 0.0f);
+        }  
+    }
+    public void unPause()
+    {
+        isPaused = false;
+        foreach ((GameObject current_circle, int i, int j) in yellow_circles){
+            current_circle.GetComponent<SpriteRenderer>().color = new Color(1.0f, 1.0f, 0.0f);
+        }
     }
     private Vector3 get_single_position(int layer_number, int acw_number_offset)
     {
@@ -41,6 +62,13 @@ public class rotating_circles : MonoBehaviour
         pos += center_coordinates;
         return pos;
     }
+    void update_hiding()
+    {
+        if (hidingManager.state == HidingManager.States.TITLE && !isPaused) pause();
+        if (hidingManager.state == HidingManager.States.PAUSE) pause();
+        if (hidingManager.state == HidingManager.States.GAMESTOP) should_freeze = true; //just freeze
+        if (hidingManager.state == HidingManager.States.GAMEPLAY && isPaused) unPause();
+    }
     void update_position()
     {
         foreach ((GameObject current_circle, int i, int j) in yellow_circles)
@@ -48,9 +76,8 @@ public class rotating_circles : MonoBehaviour
             current_circle.transform.position = get_single_position(i, j);
         }
     }
-    void Start()
-    {
-        center_coordinates = center_obj.transform.position;
+    private void populate_yellow_circles()
+    {center_coordinates = center_obj.transform.position;
         should_freeze = false;
         offset_angle = 6.283185307f / (float)number_per_layer;
         //fill yellow circles
@@ -64,15 +91,39 @@ public class rotating_circles : MonoBehaviour
                 yellow_circles.Add((current_obj, i, j));
             }
         }
+        
+    }
+    void Start()
+    {
+        populate_yellow_circles();
     }
 
     // Update is called once per frame
     void Update()
     {
-        current_time = Time.time;
+        update_hiding();
+        if (isPaused)
+        {
+            init_time += Time.deltaTime;
+            return;
+        }
+        current_time = Time.time - init_time;
         if (!should_freeze)
         {
             update_position();
         }
+        else init_time += Time.deltaTime;
+        
+    }
+    public void reset_all()
+    {
+        isPaused = false;
+        foreach ((GameObject a, int b, int c) in yellow_circles)
+        {
+            Destroy(a);
+        }
+        yellow_circles.Clear();
+        populate_yellow_circles();
+        init_time = Time.time;
     }
 }

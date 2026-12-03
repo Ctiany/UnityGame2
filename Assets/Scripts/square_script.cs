@@ -6,7 +6,8 @@ using UnityEngine.Events;
 
 public class square_script : MonoBehaviour
 {
-    public float move_speed, colorCoolDown;
+    public float move_speed_orig, colorCoolDown;
+    private float move_speed;
     private Transform ts;
     private SpriteRenderer sr;
     public UnityEvent onCollideYellow;
@@ -16,6 +17,9 @@ public class square_script : MonoBehaviour
     private float lastChangeTime = 0.0f;
     private int currentColor = 0;
     private Color[] colors = {new Color(1.0f, 1.0f, 1.0f), new Color(1.0f, 0.0f, 0.0f), new Color(0.0f, 1.0f, 0.0f), new Color(0.0f, 0.0f, 1.0f)};
+
+    private bool isFreezing; //initially everyone is hiding
+    public HidingManager hidingManager;
     private void GetKey()
     {
         up = Convert.ToInt32(Input.GetKey(KeyCode.UpArrow));
@@ -48,11 +52,15 @@ public class square_script : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        move_speed = move_speed_orig;
         ts = GetComponent<Transform> ();
         sr = GetComponent<SpriteRenderer> ();
+        ts.position = new Vector3(-1100.0f, -700.0f, 0.0f);
+        sr.color = colors[currentColor];
     }
     void OnTriggerEnter2D(Collider2D collision)
     {
+        if (hidingManager.state != HidingManager.States.GAMEPLAY)return;
         if (collision.name == "Yellow Circle(Clone)")
         {
             //Collided with yellow circle, lose
@@ -66,11 +74,45 @@ public class square_script : MonoBehaviour
             onCollideRed?.Invoke();
         }
     }
+
+    //whether or not to hide or show (with freeze)
+    public void hide_freeze()
+    {
+        isFreezing = true;
+        sr.color = new Color(0.0f, 0.0f, 0.0f, 0.0f); //hides it away
+    }
+    public void just_freeze()
+    {
+        isFreezing = false;
+    }
+    public void stop_hiding_unfreeze()
+    {
+        isFreezing = false;
+        sr.color = colors[currentColor];
+    }
+    void update_hiding()
+    {
+        if (hidingManager.state == HidingManager.States.TITLE && !isFreezing) hide_freeze();
+        if (hidingManager.state == HidingManager.States.PAUSE) hide_freeze();
+        if (hidingManager.state == HidingManager.States.GAMESTOP) isFreezing = true; //just freezes
+        if (hidingManager.state == HidingManager.States.GAMEPLAY && isFreezing) stop_hiding_unfreeze();
+    }
+
     // Update is called once per frame
     void Update()
     {
+        update_hiding();
+        if (isFreezing) return; //freezes
         GetKey();
         UpdatePosition();
         UpdateColor();
+    }
+    public void reset_all()
+    {
+        isFreezing = false;
+        currentColor = 0;
+        move_speed = move_speed_orig;
+        ts.position = new Vector3(-1100.0f, -700.0f, 0.0f);
+        sr.color = colors[currentColor];
     }
 }
