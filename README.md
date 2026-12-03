@@ -2,7 +2,7 @@
 
 67
 
-The scene is in `Assets/Scenes/` and the scriptable object is in `Assets/Scripts/. Select RotatingCenter to view the object controlling all yellow circles. In the script window you will see several variables.
+The scene is in `Assets/Scenes/` and the scriptable object is in `Assets/Scripts/` called *My Hiding Manager*. Select RotatingCenter to view the object controlling all yellow circles. In the script window you will see several variables.
 - Layer_separation_pt controls the separation between two adjacent layers, in pixels.
 - Number_of_layers controls how many layers you wish there to be.
 - Number_per_layer controls how many yellow circles will appear in one layer.
