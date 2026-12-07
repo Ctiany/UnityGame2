@@ -6,11 +6,13 @@ using UnityEngine.SceneManagement;
 public class ResetScene : MonoBehaviour
 {   public HidingManager hidingManager;
     public UnityEvent resetEntireGame;
+    public ScoreManager scoreManager; //reset score on start
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         //Load the input scene
         hidingManager.state = HidingManager.States.TITLE;
+        scoreManager.score = 0;
     }
 
     // Update is called once per frame

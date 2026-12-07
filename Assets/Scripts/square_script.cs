@@ -20,6 +20,11 @@ public class square_script : MonoBehaviour
 
     private bool isFreezing; //initially everyone is hiding
     public HidingManager hidingManager;
+
+    //update: new mechanisms for final proj: fire your bullet to destroy circles (everything apart from the red one)
+    public GameObject produced_obj;
+    private bool z;
+
     private void GetKey()
     {
         up = Convert.ToInt32(Input.GetKey(KeyCode.UpArrow));
@@ -27,7 +32,7 @@ public class square_script : MonoBehaviour
         left = Convert.ToInt32(Input.GetKey(KeyCode.LeftArrow));
         right = Convert.ToInt32(Input.GetKey(KeyCode.RightArrow));
         toggleChangeColor = Input.GetKey(KeyCode.E);
-        
+        z = Input.GetKeyDown(KeyCode.Z);
     }
     private void UpdateColor()
     {
@@ -97,6 +102,14 @@ public class square_script : MonoBehaviour
         if (hidingManager.state == HidingManager.States.GAMESTOP) isFreezing = true; //just freezes
         if (hidingManager.state == HidingManager.States.GAMEPLAY && isFreezing) stop_hiding_unfreeze();
     }
+    void produce_obj()
+    {
+        if (z)
+        {
+            GameObject produced = Instantiate(produced_obj);
+            produced.transform.position = ts.position;
+        }        
+    }
 
     // Update is called once per frame
     void Update()
@@ -106,6 +119,7 @@ public class square_script : MonoBehaviour
         GetKey();
         UpdatePosition();
         UpdateColor();
+        produce_obj();
     }
     public void reset_all()
     {

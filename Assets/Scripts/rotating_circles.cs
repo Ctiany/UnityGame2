@@ -5,125 +5,113 @@ using UnityEngine.UIElements;
 
 public class rotating_circles : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    public float layer_separation_pt;
-    public int number_of_layers;
-    public int number_per_layer;
-    public float speed; //linear or angular, depending on the user setting below
-    public int void_layers; //the first [void_layers] layers won't be instantiated.
-    public enum Linear_Angular {
-        LINEAR,
-        ANGULAR,
-    };
-    public Linear_Angular linear_angular;
-    public GameObject center_obj;
-    public GameObject yellow_circle_obj;
-    private Vector3 center_coordinates; //we dont edit z component
-    private bool should_freeze;
-    private float offset_angle;
-    private float current_time; //keep the same time over a loop to prevent mild increases interfering with angular displacement
-    private List<(GameObject, int, int)> yellow_circles; //prefab objects of yellow circles
-
-    private bool isPaused;
+    public int number_per_layer; //number of objects to shoot per layer
+    public int move_speed; //speed at which the center moves
+    public float shootInterval; //time interval of shooting rings, in seconds
+    public GameObject player_obj;
+    public GameObject produced_obj;
     public HidingManager hidingManager;
-    private float init_time = 0;
-    //<Game Object, Layer Number, In Layer Number>
-    public void freeze() //called by unity event
+    private Transform this_transform;
+    private SpriteRenderer this_sprite;
+    private bool freeze;
+    private bool hide;
+    private float logicalTime;
+    private float logicalDeltaTime;
+    private float last_shoot; //**logical** time of last shoot
+    private float next_shoot; //**logical** time of next shoot
+    private float self_angle;
+    private List<GameObject> yellow_circles;
+    void update_hide_freeze()
     {
-        should_freeze = true;
-    } //`freeze` freezes forever while pause is controlled by player
-    public void pause()
-    {
-        isPaused = true;
-        //hide all yellow circles
-        foreach ((GameObject current_circle, int i, int j) in yellow_circles)
-        {
-            current_circle.GetComponent<SpriteRenderer>().color = new Color(0.0f, 0.0f, 0.0f, 0.0f);
-        }  
+        if (hidingManager.state == HidingManager.States.GAMESTOP || 
+            hidingManager.state == HidingManager.States.PAUSE ||
+            hidingManager.state == HidingManager.States.TITLE
+        ) freeze = true;
+        if (hidingManager.state == HidingManager.States.GAMEPLAY) freeze = false;
+
+        if (hidingManager.state == HidingManager.States.TITLE ||
+            hidingManager.state == HidingManager.States.PAUSE
+        ) hide = true;
+        if (hidingManager.state == HidingManager.States.GAMEPLAY ||
+            hidingManager.state == HidingManager.States.GAMESTOP
+        ) hide = false;
     }
-    public void unPause()
+    void update_time()
     {
-        isPaused = false;
-        foreach ((GameObject current_circle, int i, int j) in yellow_circles){
-            current_circle.GetComponent<SpriteRenderer>().color = new Color(1.0f, 1.0f, 0.0f);
+        if (!freeze)
+        {
+            logicalDeltaTime = Time.deltaTime;
+            logicalTime += logicalDeltaTime;
         }
     }
-    private Vector3 get_single_position(int layer_number, int acw_number_offset)
+    private bool should_shoot() //note: **this does not update last_shoot**
     {
-        //layer_number starts at 1, acw_number_offset starts at 0
-        float radius = (float) layer_number * layer_separation_pt;
-        float angular_speed = linear_angular == Linear_Angular.ANGULAR ? speed : (speed / radius);
-        //angular displacement = angular speed * time
-        float angular_disp = current_time * angular_speed;
-        //calculate offset
-        angular_disp += offset_angle * acw_number_offset;
-        float x = radius * math.cos(angular_disp), y = radius * math.sin(angular_disp);
-        Vector3 pos = new Vector3(x, y, 0);
-        pos += center_coordinates;
-        return pos;
+        return logicalTime - last_shoot > shootInterval;
     }
-    void update_hiding()
+    private void update_shoot_time()
     {
-        if (hidingManager.state == HidingManager.States.TITLE && !isPaused) pause();
-        if (hidingManager.state == HidingManager.States.PAUSE) pause();
-        if (hidingManager.state == HidingManager.States.GAMESTOP) should_freeze = true; //just freeze
-        if (hidingManager.state == HidingManager.States.GAMEPLAY && isPaused) unPause();
+        last_shoot = logicalTime;
+        next_shoot = logicalTime + shootInterval;
     }
-    void update_position()
+    private void calc_update_color()
     {
-        foreach ((GameObject current_circle, int i, int j) in yellow_circles)
+        float in_the_bracket = 2 * math.PI * (logicalTime - last_shoot) / (next_shoot - last_shoot) / 2.0f;
+        float gb_ness = math.pow(math.cos(in_the_bracket), 6);
+        this_sprite.color = new Color(1.0f, gb_ness, gb_ness);
+    }
+    
+    private void update_self_location_angle()
+    {
+        //For now, let it follow the player
+        Vector3 toPlayerDir = Vector3.Normalize(player_obj.transform.position - this_transform.position);
+        this_transform.position += move_speed * toPlayerDir * logicalDeltaTime;
+        self_angle = self_angle + move_speed / 10.0f;
+        this_transform.eulerAngles = new Vector3(0.0f, 0.0f, self_angle);
+    }
+    private void shoot()
+    {   //just shoots
+        //destruction mechanism is stored in objects now,
+        //not here
+        float angular_sep = 2 * math.PI / number_per_layer;
+        for (int i=0; i<number_per_layer; i++)
         {
-            current_circle.transform.position = get_single_position(i, j);
+            GameObject current_obj = Instantiate(produced_obj);
+            current_obj.transform.position = this_transform.position;
+            current_obj.transform.eulerAngles = new Vector3(0.0f, 0.0f, self_angle + angular_sep * i);
+            yellow_circles.Add(current_obj);
         }
-    }
-    private void populate_yellow_circles()
-    {center_coordinates = center_obj.transform.position;
-        should_freeze = false;
-        offset_angle = 6.283185307f / (float)number_per_layer;
-        //fill yellow circles
-        yellow_circles = new List<(GameObject, int, int)>();
-        for(int i=void_layers + 1; i<=number_of_layers; i++) //layer starts at 1
-        {
-            for(int j=0; j<number_per_layer; j++) //offset starts at 0
-            {
-                GameObject current_obj = Instantiate(yellow_circle_obj);
-                current_obj.transform.position = get_single_position(i, j);
-                yellow_circles.Add((current_obj, i, j));
-            }
-        }
-        
     }
     void Start()
     {
-        populate_yellow_circles();
+        this.transform.position = new Vector3(0.0f, 0.0f, 0.0f);
+        yellow_circles = new List<GameObject>();
+        this_transform = this.GetComponent<Transform>();
+        this_sprite = this.GetComponent<SpriteRenderer>();
+        logicalTime = 0.0f;
+        update_hide_freeze();
+        last_shoot = -shootInterval / 2.0f; //for lighting
     }
-
-    // Update is called once per frame
     void Update()
     {
-        update_hiding();
-        if (isPaused)
+        update_hide_freeze();
+        if (freeze)
         {
-            init_time += Time.deltaTime;
-            return;
+            if (hide)
+            {
+                this_sprite.color = new Color(0.0f, 0.0f, 0.0f, 0.0f);
+            }
         }
-        current_time = Time.time - init_time;
-        if (!should_freeze)
+        else
         {
-            update_position();
+            update_time();
+            calc_update_color();
+            update_self_location_angle();
+            if (should_shoot())
+            {
+                update_shoot_time();
+                shoot();
+            }
         }
-        else init_time += Time.deltaTime;
-        
     }
-    public void reset_all()
-    {
-        isPaused = false;
-        foreach ((GameObject a, int b, int c) in yellow_circles)
-        {
-            Destroy(a);
-        }
-        yellow_circles.Clear();
-        populate_yellow_circles();
-        init_time = Time.time;
-    }
+
 }

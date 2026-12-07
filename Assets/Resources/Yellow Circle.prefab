@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6123845188708526420}
   - component: {fileID: 1480994351853336858}
   - component: {fileID: 504228940660475470}
+  - component: {fileID: -6242559426464492969}
   m_Layer: 0
   m_Name: Yellow Circle
   m_TagString: Untagged
@@ -129,3 +130,18 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.5
+--- !u!114 &-6242559426464492969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2201347240995605970}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a731310576c2cdfda6f8fd79b362fc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowCircleScript
+  move_speed: 100
+  color_loop_time: 2
+  hidingManager: {fileID: 11400000, guid: 5bca8f5eb71a4c16eaea4675466dcfad, type: 2}

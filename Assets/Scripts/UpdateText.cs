@@ -5,9 +5,25 @@ using UnityEngine;
 public class UpdateText : MonoBehaviour
 {
     private TextMeshPro tm;
-    private bool isHiding;
+    private bool freeze;
+    private bool hide;
     public HidingManager hidingManager;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    public ScoreManager scoreManager;
+    private void update_freeze_hide()
+    {
+        if (hidingManager.state == HidingManager.States.GAMESTOP || 
+            hidingManager.state == HidingManager.States.PAUSE ||
+            hidingManager.state == HidingManager.States.TITLE
+        ) freeze = true;
+        if (hidingManager.state == HidingManager.States.GAMEPLAY) freeze = false;
+
+        if (hidingManager.state == HidingManager.States.TITLE ||
+            hidingManager.state == HidingManager.States.PAUSE
+        ) hide = true;
+        if (hidingManager.state == HidingManager.States.GAMEPLAY ||
+            hidingManager.state == HidingManager.States.GAMESTOP
+        ) hide = false;
+    }
     void Start()
     {
         tm = GetComponent<TextMeshPro>();
@@ -16,29 +32,19 @@ public class UpdateText : MonoBehaviour
     {
         tm.SetText(text);
     }
-    public void hide_freeze()
-    {
-        isHiding = true;
-        Update_Text("");
-    }
-    public void stop_hiding_unfreeze()
-    {
-        isHiding = false;
-        Update_Text("Go To The Red Spot");
-    }
-    void update_hiding()
-    {
-        if (hidingManager.state == HidingManager.States.TITLE && !isHiding) hide_freeze();
-        if (hidingManager.state == HidingManager.States.PAUSE) hide_freeze();
-        else if (hidingManager.state == HidingManager.States.GAMEPLAY && isHiding) stop_hiding_unfreeze();
-    }
     // Update is called once per frame
     void Update()
     {
-        update_hiding();
-    }
-    public void reset_all()
-    {
-        Update_Text("Go To The Red Spot");
+        if (hidingManager.state == HidingManager.States.GAMEPLAY ||
+            hidingManager.state == HidingManager.States.PAUSE ||
+            hidingManager.state == HidingManager.States.TITLE
+        )
+        {
+            Update_Text(scoreManager.score.ToString());
+        }
+        if (hidingManager.state == HidingManager.States.GAMESTOP)
+        {
+            Update_Text("Collided with " + scoreManager.score.ToString());
+        }
     }
 }
